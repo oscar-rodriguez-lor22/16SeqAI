@@ -2,8 +2,8 @@ import random
 from collections import Counter, defaultdict
 from pathlib import Path
 
-
-DEFAULT_FASTA = Path(__file__).resolve().parents[1] / "data" / "SILVA_144_SSURef_NR99_tax_silva_trunc.fasta"
+ALPHABET = "ACGTUNRYKMSWBDHV.-"
+UNKNOWN_TOKEN = "N"
 
 def get_taxonomy_label(header, rank):
 	fields = header.split(maxsplit=1)
@@ -35,7 +35,7 @@ def iter_fasta_records(path):
 		yield header, "".join(sequence_parts)
 
 
-def index_fasta(path, rank, max_records=None):
+def IndexFasta(path, rank, max_records=None):
 	offsets = []
 	labels = []
 	record_count = 0
@@ -97,7 +97,7 @@ def collate_batch(torch, examples):
 	return padded, lengths, torch.tensor(labels, dtype=torch.long)
 
 
-def split_indices(labels, validation_fraction, seed):
+def SplitIndices(labels, validation_fraction, seed):
 	groups = defaultdict(list)
 	for index, label in enumerate(labels):
 		groups[label].append(index)

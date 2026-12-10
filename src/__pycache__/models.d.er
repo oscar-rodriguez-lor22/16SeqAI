@@ -1,7 +1,0 @@
-##[pylyzer] failed /home/oscar/Dev/GitHub/16SeqAI/src/models.py 1796880634 2015
-.___v_desugar_1: Never
-.nn: Never
-.ALPHABET: {"ACGTUNRYKMSWBDHV.-"}
-.UNKNOWN_TOKEN: {"N"}
-.BuildV4Model: (torch: Obj, num_classes: Obj) -> Never
-.BuildFullVariableLengthModel: (torch: Obj, num_classes: Obj) -> NoneType

@@ -40,14 +40,14 @@ def BuildFullVariableLengthModel(torch, num_classes):
                     nn.Linear(128, num_classes),
             )
             
-            def forward(self, sequences, lengths):
-                features = self.embedding(sequences).transpose(1, 2)
-                features = self.convolutions(features).transpose(1,2)
-                positions = torch.arange(features.size(1), device=features.device).unsqueeze(0)
-                valid = positions < lengths.unsqueeze(1)
-                mean_pool = (features * valid.unsqueeze(-1)).sum(dim=1) / lengths.unsqueeze(1)
-                max_pool = features.masked_fill(~valid.unsqueeze(-1). float("-inf")).max(dim=1).values
-                return self.classifier(torch.cat((mean_pool, max_pool), dim=1))
+        def forward(self, sequences, lengths):
+            features = self.embedding(sequences).transpose(1, 2)
+            features = self.convolutions(features).transpose(1,2)
+            positions = torch.arange(features.size(1), device=features.device).unsqueeze(0)
+            valid = positions < lengths.unsqueeze(1)
+            mean_pool = (features * valid.unsqueeze(-1)).sum(dim=1) / lengths.unsqueeze(1)
+            max_pool = features.masked_fill(~valid.unsqueeze(-1), float("-inf")).max(dim=1).values
+            return self.classifier(torch.cat((mean_pool, max_pool), dim=1))
             
-        return FullVariableLenghModel()
+    return FullVariableLenghModel()
 

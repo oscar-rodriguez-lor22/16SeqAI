@@ -1,5 +1,0 @@
-##[pylyzer] failed /home/oscar/Dev/GitHub/16SeqAI/src/arg_parser.py 1796880617 1377
-.argparse: Never
-
-.BuildParser: () -> Never
-.ValidateArgs: (arg_parser_obj: Obj) -> NoneType
