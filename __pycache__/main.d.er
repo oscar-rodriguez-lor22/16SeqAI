@@ -1,0 +1,51 @@
+##[pylyzer] failed /home/oscar/Dev/GitHub/16SeqAI/main.py 1796880620 9748
+.argparse: Never
+
+.csv: Never
+
+.random: Never
+
+.___v_desugar_1: Never
+.Counter: Never
+.defaultdict: Never
+.___v_desugar_2: Never
+.Path: Never
+.DEFAULT_FASTA: Never
+.ALPHABET: {"ACGTUNRYKMSWBDHV.-"}
+.UNKNOWN_TOKEN: {"N"}
+.get_taxonomy_label: |R :> Nat, Type_239710 <: Structural({.__ge__ = (self: Never, R) -> Bool})|(header: Str, rank: Type_239710) -> Never
+.iter_fasta_records: (path: Obj) -> NoneType
+.index_fasta: |R <: Float, R :> Nat, Type_239710 <: Structural({.__ge__ = (self: Never, R) -> Bool})|(path: Obj, rank: Type_239710, max_records: R := {None} and R) -> global::Tuple([global::List!(Nat, 1), global::List!(Obj, 1), Never])
+.IndexedFastaDataset: ClassType
+.IndexedFastaDataset.token_ids: Never
+.IndexedFastaDataset.path: Never
+.IndexedFastaDataset.handle: Never
+.IndexedFastaDataset.labels: Never
+.IndexedFastaDataset.offsets: Never
+.IndexedFastaDataset.__call__: (path: Obj, offsets: Obj, labels: Obj, label_to_id: Obj) -> main.IndexedFastaDataset
+.IndexedFastaDataset.__len__: (self: main.IndexedFastaDataset) -> Nat
+.IndexedFastaDataset.__getitem__: (self: main.IndexedFastaDataset, index: Obj) -> global::Tuple([Never, Never])
+
+.collate_batch: |Type_240070 :> global::List!(T, _: Nat), Type_240080: Type, Type_240081: Type, Type_240083: Type, Type_240072: Type, Type_240078: Type, T :> Nat, Type_239729 <: Structural({.nn = Type_240078; .tensor = (self: Obj, Type_240070, dtype := Type_240080) -> Type_240072 and (self: Obj, Type_240081, dtype := Type_240080) -> Type_240083; .long = Type_240080})|(torch: Type_239729, examples: Obj) -> global::Tuple([Never, Type_240072, Type_240083])
+.split_indices: |T: Type|(labels: global::Iterable(T), validation_fraction: Nat, seed: Obj) -> global::Tuple([global::List!(T, _: Nat), global::List!(T, _: Nat)])
+.train: |Type_240515: Type, R :> {1}, Type_240479: Type, Type_239710 <: Structural({.__ge__ = (self: Never, R) -> Bool}), Type_240514: Type, Type_239720: Type, Type_239714: Type, Type_240624: Type, Type_240513: Type, Type_239734: Type, O <: {MAX}, MAX: Int, R :> Nat, Type_240512: Type, Type_240408 <: Nat, Type_240522 <: Structural({.__add__ = (self: Never, R) -> O}), Type_240511: Type, Type_239736 <: Structural({.validation_fraction = Type_240408; .batch_size = Type_240511 and Type_240513; .seed = Type_239734; .epochs = Type_240522 and Type_240624; .rank = Type_240302 and Type_240479; .workers = Type_240512 and Type_240514; .cpu = R; .fasta = Type_239714 and Type_239720; .output = Type_240637; .max_records = R; .learning_rate = Type_240515}), R <: Bool, Type_240637: Type, Type_240302 <: Type_239710|(args: Type_239736) -> NoneType
+.predict: |Type_239712: Type, MAX: Int, Type_240730: Type, Type_239737 <: Structural({.model = Type_240701; .cpu = R; .fasta = Type_239712; .batch_size = Type_240779; .output = Type_240730}), R <: Bool, Type_240701: Type, Type_240779 <: {MAX}|(args: Type_239737) -> NoneType
+.build_parser: () -> NoneType
+.main: () -> NoneType
+
+
+
+
+
+neType
+
+
+
+
+2; .cpu = R; .fasta = Type_1734; .batch_size = Type_2928; .output = Type_2879}), Type_1734: Type, R <: Bool, MAX: Int, Type_2879: Type, Type_2928 <: {MAX}|(args: Type_1762) -> NoneType
+.build_parser: () -> Never
+.main: () -> NoneType
+
+
+
+
