@@ -1,11 +1,13 @@
 import argparse
 from pathlib import Path
-from helpers import IndexFasta, IndexedFastaDataset, SplitIndices, collate_batch, iter_fasta_records, get_taxonomy_label
+from helpers import IndexFasta, IndexedFastaDataset, SplitIndices, CollateBatch, IterFastaRecords, GetTaxonomyLabel
 from models import BuildFullVariableLengthModel
+from grab_dataset import DownloadDataset
 
 DEFAULT_FASTA = Path(__file__).resolve().parents[1] / "data" / "SILVA_144_SSURef_NR99_tax_silva_trunc.fasta"
 ALPHABET = "ACGTUNRYKMSWBDHV.-"
 UNKNOWN_TOKEN = "N"
+DATA_DIR = "./data"
 
 def BuildParser():
     parser = argparse.ArgumentParser(description="Train and run 16S rRNA sequence classifiers")
@@ -13,9 +15,11 @@ def BuildParser():
     
     training = commands.add_parser("train", help="Train a taxonomy classifier from labeled FASTA records")
     training.add_argument("--fasta", type=Path, default=DEFAULT_FASTA)
+    training.add_argument("--training-data", type=Path)
     training.add_argument("--output", type=Path, default=Path("models/16s_classifier.pt"))
     training.add_argument("--rank", type=int, default=2, help="Zero-based taxonomy field (2 is typically phylum).")
     training.add_argument("--min-class-size", type=int, default=10)
+    training.add_argument("--model-type", type=int, help="Model type (0 for full variable length, 1 for fixed length V3-V4, 2 for fixted length V1-V3).")
     training.add_argument("--max-records", type=int)
     training.add_argument("--validation-fraction", type=float, default=0.1)
     training.add_argument("--epochs", type=int, default=10)
@@ -24,23 +28,32 @@ def BuildParser():
     training.add_argument("--workers", type=int, default=0)
     training.add_argument("--seed", type=int, default=42)
     training.add_argument("--cpu", action="store_true")
-    training.add_argument("--verbose", action="store_true", help="Enable verbose output")
-    training.set_defaults(handler=train) # train should point to a training function
+    training.set_defaults(handler=Train) # train should point to a training function
 
     prediction = commands.add_parser("predict", help="Predict taxonomy labels for FASTA records.")
     prediction.add_argument("--model", type=Path, required=True)
     prediction.add_argument("--fasta", type=Path, required=True)
     prediction.add_argument("--output", type=Path, default=Path("predictions.tsv"))
     prediction.add_argument("--batch-size", type=int, default=64)
-    prediction.add_argument("--verbose", action="store_true", help="Enable verbose output")
-    prediction.set_defaults(handler=predict) # predict should point to a prediction function
+    prediction.set_defaults(handler=Predict) # predict should point to a prediction function
     return parser
 
 def ValidateArgs(arg_parser_obj):
     if hasattr(arg_parser_obj, "--batch-size") and arg_parser_obj.batch_size < 1:
         raise SystemExit("--batch-size must be at least 1")
+    if not Path(f"{DATA_DIR}/SILVA_144_SSURef_NR99_tax_silva_trunc.fasta.gz").is_file() and not hasattr(arg_parser_obj, "--traing-data"):
+        user_input = input("Training data not found. Would you like to download it (install size about 1.4GB's)? (y/n): ")
+        if (user_input == "y"):
+            arg_parser_obj.training_data = DownloadDataset(arg_parser_obj.model_type, DATA_DIR)
+        else:
+            SystemExit("No training data provided or available.")
+    #if hasattr(arg_parser_obj, "--training-data"): check if path leads to a .fasta file
     
-def train(args):
+def CollateExamples(examples):
+    import torch
+    return CollateBatch(torch, examples)
+
+def Train(args):
     try:
         import torch
         from torch.utils.data import DataLoader, Subset
@@ -65,23 +78,30 @@ def train(args):
     print(f"Indexed {len(offsets):,} records; using {len(dataset):,} across {len(retained_labels):,} labels.")
     print(f"Training on {device}; rank {args.rank}, validation records {len(validation_indices):,}.")
 
-    collate = lambda examples: collate_batch(torch, examples)
     training_loader = DataLoader(
         Subset(dataset, training_indices),
         batch_size=args.batch_size,
         shuffle=True,
         num_workers=args.workers,
-        collate_fn=collate,
+        collate_fn=CollateExamples,
     )
     validation_loader = DataLoader(
         Subset(dataset, validation_indices),
         batch_size=args.batch_size,
         shuffle=False,
         num_workers=args.workers,
-        collate_fn=collate,
+        collate_fn=CollateExamples,
     )
 
-    model = BuildFullVariableLengthModel(torch, len(label_to_id)).to(device)
+    if args.model_type == 0:
+        model = BuildFullVariableLengthModel(torch, len(label_to_id)).to(device)
+    elif args.model_type == 1:
+        model = PartialLengthModel(torch, len(label_to_id)).to(device) # V1-V3
+    elif args.model_type == 2:
+        model = PartialLengthModel(torch, len(label_to_id)).to(device) # V3-V4
+    else:
+        raise SystemExit("Invalid --model-type. Must be 0, 1, or 2.")
+
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.learning_rate)
     loss_function = torch.nn.CrossEntropyLoss()
     for epoch in range(1, args.epochs + 1):
@@ -121,7 +141,7 @@ def train(args):
     )
     print(f"Saved model to {checkpoint_path}")
 
-def predict(args):
+def Predict(args):
     try:
         import torch
     except ImportError as exc:

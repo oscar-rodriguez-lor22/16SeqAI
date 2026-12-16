@@ -5,7 +5,7 @@ from pathlib import Path
 ALPHABET = "ACGTUNRYKMSWBDHV.-"
 UNKNOWN_TOKEN = "N"
 
-def get_taxonomy_label(header, rank):
+def GetTaxonomyLabel(header, rank):
 	fields = header.split(maxsplit=1)
 	if len(fields) < 2:
 		return None
@@ -16,7 +16,7 @@ def get_taxonomy_label(header, rank):
 	return label or None
 
 
-def iter_fasta_records(path):
+def IterFastaRecords(path):
 	header = None
 	sequence_parts = []
 	with Path(path).open(encoding="ascii", errors="replace") as fasta:
@@ -49,7 +49,7 @@ def IndexFasta(path, rank, max_records=None):
 				continue
 			record_count += 1
 			header = line[1:].decode("utf-8", errors="replace").strip()
-			label = get_taxonomy_label(header, rank)
+			label = GetTaxonomyLabel(header, rank)
 			if label is not None:
 				offsets.append(offset)
 				labels.append(label)
@@ -90,7 +90,7 @@ class IndexedFastaDataset:
 		return torch.tensor(encoded, dtype=torch.long), self.labels[index]
 
 
-def collate_batch(torch, examples):
+def CollateBatch(torch, examples):
 	sequences, labels = zip(*examples)
 	lengths = torch.tensor([len(sequence) for sequence in sequences], dtype=torch.long)
 	padded = torch.nn.utils.rnn.pad_sequence(sequences, batch_first=True, padding_value=0)
