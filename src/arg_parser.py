@@ -4,7 +4,7 @@ from helpers import IndexFasta, IndexedFastaDataset, SplitIndices, CollateBatch,
 from models import BuildFullVariableLengthModel
 from grab_dataset import DownloadDataset
 
-DEFAULT_FASTA = Path(__file__).resolve().parents[1] / "data" / "SILVA_144_SSURef_NR99_tax_silva_trunc.fasta"
+DEFAULT_FASTA = Path(__file__).resolve().parents[0] / "data" / "SILVA_144_SSURef_NR99_tax_silva_trunc.fasta"
 ALPHABET = "ACGTUNRYKMSWBDHV.-"
 UNKNOWN_TOKEN = "N"
 DATA_DIR = "./data"
@@ -15,11 +15,9 @@ def BuildParser():
     
     training = commands.add_parser("train", help="Train a taxonomy classifier from labeled FASTA records")
     training.add_argument("--fasta", type=Path, default=DEFAULT_FASTA)
-    training.add_argument("--training-data", type=Path)
     training.add_argument("--output", type=Path, default=Path("models/16s_classifier.pt"))
     training.add_argument("--rank", type=int, default=2, help="Zero-based taxonomy field (2 is typically phylum).")
     training.add_argument("--min-class-size", type=int, default=10)
-    training.add_argument("--model-type", type=int, help="Model type (0 for full variable length, 1 for fixed length V3-V4, 2 for fixted length V1-V3).")
     training.add_argument("--max-records", type=int)
     training.add_argument("--validation-fraction", type=float, default=0.1)
     training.add_argument("--epochs", type=int, default=10)
@@ -31,7 +29,6 @@ def BuildParser():
     training.set_defaults(handler=Train) # train should point to a training function
 
     prediction = commands.add_parser("predict", help="Predict taxonomy labels for FASTA records.")
-    prediction.add_argument("--model", type=Path, required=True)
     prediction.add_argument("--fasta", type=Path, required=True)
     prediction.add_argument("--output", type=Path, default=Path("predictions.tsv"))
     prediction.add_argument("--batch-size", type=int, default=64)
@@ -41,13 +38,15 @@ def BuildParser():
 def ValidateArgs(arg_parser_obj):
     if hasattr(arg_parser_obj, "--batch-size") and arg_parser_obj.batch_size < 1:
         raise SystemExit("--batch-size must be at least 1")
-    if not Path(f"{DATA_DIR}/SILVA_144_SSURef_NR99_tax_silva_trunc.fasta.gz").is_file() and not hasattr(arg_parser_obj, "--traing-data"):
+    if not Path(f"{DATA_DIR}/SILVA_144_SSURef_NR99_tax_silva_trunc.fasta").is_file() and not Path(arg_parser_obj.fasta).is_file():
         user_input = input("Training data not found. Would you like to download it (install size about 1.4GB's)? (y/n): ")
         if (user_input == "y"):
-            arg_parser_obj.training_data = DownloadDataset(arg_parser_obj.model_type, DATA_DIR)
+            setattr(arg_parser_obj, "--fasta", DownloadDataset(DATA_DIR))
+            print(arg_parser_obj.fasta)
         else:
-            SystemExit("No training data provided or available.")
-    #if hasattr(arg_parser_obj, "--training-data"): check if path leads to a .fasta file
+            SystemExit("No training data available. Download training data or use the --fasta parameter")
+    if not hasattr(arg_parser_obj, "--fasta"):
+        SystemExit("No training data available. Download training data or use the --fasta parameter")
     
 def CollateExamples(examples):
     import torch
@@ -93,14 +92,7 @@ def Train(args):
         collate_fn=CollateExamples,
     )
 
-    if args.model_type == 0:
-        model = BuildFullVariableLengthModel(torch, len(label_to_id)).to(device)
-    elif args.model_type == 1:
-        model = PartialLengthModel(torch, len(label_to_id)).to(device) # V1-V3
-    elif args.model_type == 2:
-        model = PartialLengthModel(torch, len(label_to_id)).to(device) # V3-V4
-    else:
-        raise SystemExit("Invalid --model-type. Must be 0, 1, or 2.")
+    model = BuildFullVariableLengthModel(torch, len(label_to_id)).to(device)
 
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.learning_rate)
     loss_function = torch.nn.CrossEntropyLoss()

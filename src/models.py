@@ -48,6 +48,7 @@ def PartialLengthModel(torch, num_classes):
     """
     A model build to train on full 16s rRNA sequences
     of a variable/partial length (typically between 1200-1600).
+    Not used here or available through CLI.
     """
     
     class FullVariableLenghModel(nn.Module):
